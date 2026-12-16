@@ -1,5 +1,40 @@
 # Change Log
 
+## 5.31.0 (2026-12-16)
+
+### Features
+
+- Switched to version 4 of the SDK configuration, where the targeting conditions of a segment form a tree of nested `AND` / `OR` groups. If you provide a default data file with the `defaultDataFile` parameter, replace it with a data file of version 4, available at `https://sdk-config.kameleoon.eu/v4/<siteCode>`: a default data file of an earlier version is ignored.
+- A configuration stored by an earlier SDK version in a persistent storage provided with `externals.storage` is discarded, as a configuration of an earlier version is not supported. On the first start after the update, the SDK is ready only when a new configuration is fetched, or at once if a default data file of version 4 is provided. The default in-memory storage is not affected.
+- The Cookie targeting condition now supports the "without taking the name into account" operator.
+- Reduced the default data file refresh interval (`dataFileRefreshInterval`) from 60 to 5 minutes.
+- Added the `fetchPolicy` parameter to [`getRemoteVisitorData`][getRemoteVisitorData]. It allows skipping the request to the Data API when remote visitor data was already fetched for the visitor. The time of the fetch is kept in the storage of the SDK, so the processes that share a storage provided with `externals.storage` share it. A skipped call resolves to an empty array. The filter is not taken into account: a call is skipped even if the visitor's previous fetch used another filter. Available policies:
+  - `FetchPolicy.always()`: fetches on every call. This is the default.
+  - `FetchPolicy.perSession()`: fetches once per visitor session. The session of a fetch ends `targetingDataCleanupInterval` after it, as the visitor data stored by the SDK expires.
+  - `FetchPolicy.maxAge(milliseconds)`: fetches only if the previous fetch is older than the given number of milliseconds.
+
+### Patch Changes
+
+- Fixed an issue where an excluded targeting condition was met when its parameters were invalid (for example, an operator unknown to the SDK). Such a condition is now never met.
+- Fixed an issue where an excluded targeting condition was met when the SDK could not evaluate it. This applies to a condition with an invalid value (for example, an invalid regular expression), and to a condition that refers to a segment or a feature flag that cannot itself be evaluated. Such a condition is now not met when the value or the reference is needed for the visitor.
+- Fixed an issue where a targeting condition with an invalid version threw an error from the feature flag evaluation methods. Such a condition is now not met and an error is logged. The same applies to the App version condition when the app version of the visitor cannot be read: the condition is now not met for such a visitor.
+- Fixed the Custom data condition with a number operator or a range reading an empty value as `0`. Such a value is now skipped as a non-numeric one.
+- Fixed an issue where a `null` value of custom data or of a cookie made the Custom data or Cookie targeting condition fail, or matched a regular expression as the text `null`. Such a value is now ignored, and the other values decide. A `null` value given to `CustomData` with the `overwrite` parameter no longer makes `addData` throw.
+- Fixed the Page URL, Page title and Previous page targeting conditions taking a page viewed in an earlier visit as the latest one after `getRemoteVisitorData`.
+- Fixed a cookie value containing `=` being cut at it (for example, `token=abc=def` was read as `abc`) in `Cookie.fromString` and in the cookies of the page read by the Cookie targeting condition.
+- Fixed an issue in the Node.js SDK where the targeting conditions limited to the current visit (Conversions, Exclusive experiment, Target experiment, Target feature flag and Target personalization with the current visit scope, or a visit count below 2) also took into account what was assigned in the latest previous visit, after `getRemoteVisitorData`. The current visit now starts after the previous visits.
+- Fixed an issue where an error during a background update of the SDK configuration could stop a Node.js process as an unhandled promise rejection. Such an error is now logged.
+- The consent opt-out behavior of a configuration restored from the storage is now applied before the first configuration update.
+- Fixed an issue where the configuration was requested twice at start when the SDK started with a configuration it already had: the default data file, or, in the client-side SDKs, a stored configuration fetched within `dataFileCacheTtl`. It is now requested once, in the background.
+- Fixed an issue where a stored configuration which was up to date was requested again at every start when a default data file was provided. It is now updated only when it is due, as without a default data file.
+- Fixed an issue where, after a start with a default data file, the configuration updates of streaming were requested without their timestamp, so a cached configuration could be received, and were reported as polling updates. The deprecated `ConfigurationUpdate` event is now fired for them as well.
+- Fixed a visitor code (or other hashed value) containing an unpaired UTF-16 surrogate making variation assignment throw a `URIError`. The surrogate is now hashed as U+FFFD, like `TextEncoder` does.
+- Edge runtimes, web workers and browsers now load the same ES module build as Node.js (`nodejs-sdk.es.min.js`). The separate `nodejs-sdk.edge.es.min.js` file, which had the same code, is no longer published, and the package is about 800 KB smaller. Imports of `@kameleoon/nodejs-sdk` are not affected; only a direct link to the removed file (for example, an unpinned CDN URL) has to be updated.
+- Updated dependencies
+  - @kameleoon/javascript-sdk-core@5.31.0
+
+[getRemoteVisitorData]: https://docs.kameleoon.com/developer-docs/sdks/web-sdks/nodejs-sdk#getremotevisitordata
+
 ## 5.30.1 (2026-11-25)
 
 ### Patch Changes
