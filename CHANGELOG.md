@@ -1,5 +1,16 @@
 # Change Log
 
+## 5.31.1 (2026-12-18)
+
+### Patch Changes
+
+- Fixed issues related to session merging when a user logged out and another user logged in for the same visitor:
+  - The user ID of the second user could be stored as linked to the user ID of the first one instead of the visitor code that holds the data. The SDK stored such a link itself when it sent the data of the first user. The SDK methods then threw a `TypeError` for the second user ID. A user ID is now always linked to the visitor code that holds the data, and sending data no longer changes the links.
+  - The second user could get other variations than the visitor it is linked to. A user ID is now always identified by the visitor code that holds the data, like the other user IDs of that visitor.
+  - A mapping identifier whose value is the visitor code that already holds the data of the given visitor is now ignored, and a warning is logged. A warning is also logged when a mapping identifier is added for a visitor code that is itself linked to the data of another visitor code.
+- Updated dependencies
+  - @kameleoon/javascript-sdk-core@5.31.1
+
 ## 5.31.0 (2026-12-16)
 
 ### Features
